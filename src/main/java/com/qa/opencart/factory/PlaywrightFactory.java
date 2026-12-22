@@ -48,26 +48,31 @@ public class PlaywrightFactory {
 		String browserName = prop.getProperty("browser").trim();
 		System.out.println("browser name is : " + browserName);
 
+		// Headless: -Dheadless=true wins, otherwise the "headless" key in config.properties, otherwise headed
+		boolean headless = Boolean
+				.parseBoolean(System.getProperty("headless", prop.getProperty("headless", "false").trim()));
+		System.out.println("headless : " + headless);
+
 		// playwright = Playwright.create();
 		tlPlaywright.set(Playwright.create());
 
 		switch (browserName.toLowerCase()) {
 		case "chromium":
-			tlBrowser.set(getPlaywright().chromium().launch(new BrowserType.LaunchOptions().setHeadless(false)));
+			tlBrowser.set(getPlaywright().chromium().launch(new BrowserType.LaunchOptions().setHeadless(headless)));
 			break;
 		case "firefox":
-			tlBrowser.set(getPlaywright().firefox().launch(new BrowserType.LaunchOptions().setHeadless(false)));
+			tlBrowser.set(getPlaywright().firefox().launch(new BrowserType.LaunchOptions().setHeadless(headless)));
 			break;
 		case "safari":
-			tlBrowser.set(getPlaywright().webkit().launch(new BrowserType.LaunchOptions().setHeadless(false)));
+			tlBrowser.set(getPlaywright().webkit().launch(new BrowserType.LaunchOptions().setHeadless(headless)));
 			break;
 		case "chrome":
 			tlBrowser.set(
-					getPlaywright().chromium().launch(new LaunchOptions().setChannel("chrome").setHeadless(false)));
+					getPlaywright().chromium().launch(new LaunchOptions().setChannel("chrome").setHeadless(headless)));
 			break;
 		case "edge":
 			tlBrowser.set(
-					getPlaywright().chromium().launch(new LaunchOptions().setChannel("msedge").setHeadless(false)));
+					getPlaywright().chromium().launch(new LaunchOptions().setChannel("msedge").setHeadless(headless)));
 			break;	
 
 		default:
@@ -75,7 +80,13 @@ public class PlaywrightFactory {
 			break;
 		}
 
-		tlBrowserContext.set(getBrowser().newContext());
+		// A headless window has no screen to size it, so give it a desktop-sized viewport
+		// (a small viewport switches Amazon to its mobile layout)
+		Browser.NewContextOptions contextOptions = new Browser.NewContextOptions();
+		if (headless) {
+			contextOptions.setViewportSize(1920, 1080);
+		}
+		tlBrowserContext.set(getBrowser().newContext(contextOptions));
 		tlPage.set(getBrowserContext().newPage());
 		getPage().navigate(prop.getProperty("url").trim());
 		return getPage();

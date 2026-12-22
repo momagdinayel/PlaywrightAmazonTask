@@ -162,7 +162,8 @@ public class LoginPage {
 		ElementHandle element = page.querySelector(locator);
 		if (element != null) {
 			element.scrollIntoViewIfNeeded();
-			waitForLocatorVisibility(String.valueOf(element));
+			// String.valueOf(ElementHandle) is "JSHandle@<a ...>", not a selector; wait on the locator itself
+			waitForLocatorVisibility(locator);
 			System.out.println("Scrolling to " + locator + "!");
 		} else {
 			System.out.println("Element not found!");
@@ -178,8 +179,8 @@ public class LoginPage {
 		if (price < 15000.00) {
 			// Store the price in the list
 			prices.add(price);
-			waitForLocatorVisibility(String.valueOf(element));
-			page.click(String.valueOf(element));
+			// click the handle directly (String.valueOf(ElementHandle) is not a valid selector)
+			element.click();
 			scrollToElement(addToCart);
 			waitForLocatorVisibility(addToCart);
 			page.click(addToCart);
