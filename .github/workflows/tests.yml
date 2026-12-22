@@ -1,0 +1,57 @@
+name: UI tests
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 5 * * 1" # weekly, catches changes on amazon.eg
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+
+      - name: Compile main and test sources
+        run: mvn -B -q -DskipTests test-compile
+
+      - name: Install Playwright Chromium
+        run: mvn -B exec:java -e -D exec.mainClass=com.microsoft.playwright.CLI -D exec.args="install --with-deps chromium"
+
+      - name: Run the TestNG suite (headless Chromium)
+        # amazon.eg shows bot checks and its markup changes often, so this live run is
+        # informational (see README "Known limitations"). Compile and browser install above are the gates.
+        id: suite
+        continue-on-error: true
+        run: mvn -B test -Dheadless=true
+
+      - name: Report the suite result
+        if: always()
+        run: |
+          if [ "${{ steps.suite.outcome }}" = "success" ]; then
+            echo "Live suite on amazon.eg: PASSED" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "::warning::Live suite on amazon.eg did not pass (bot check or changed page) - see the test-reports artifact"
+            echo "Live suite on amazon.eg: NOT PASSED (informational, see README)" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Upload reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-reports
+          if-no-files-found: ignore
+          path: |
+            build/
+            screenshot/
+            target/surefire-reports/
+          retention-days: 14

@@ -60,3 +60,11 @@ local.properties
 ## OS X
 ##############################
 .DS_Store
+
+##############################
+## Test run output / IDE
+##############################
+test-output/
+screenshot/
+build/
+.vscode/
